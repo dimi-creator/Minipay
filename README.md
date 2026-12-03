@@ -18,8 +18,8 @@ Stack : Python 3.10+, Django, Django REST Framework, PostgreSQL.
 (PostgreSQL requis pour le test du scénario D : l'utilisateur doit pouvoir créer une base de test.)
 
 ## Test manuel (curl)
-#IMPORTANT: ouvrez le terminal 1, faites: set DB_PASSWORD=........ (mot de passe de la BD), puis python manage.py runserver
-terminal 2: Les commandes curl ci dessous
+#IMPORTANT: ouvrez le terminal 1, faites: set DB_PASSWORD=........ (mot de passe postgreSQL), puis python manage.py runserver
+terminal 2: Les commandes curl ci dessous sous CMD
 
 
 # 1. Créer un compte
@@ -35,6 +35,11 @@ curl -X POST localhost:8000/accounts/1/payments/ -H "Content-Type: application/j
 curl localhost:8000/payments/<reference>/
 # 7. Historique
 curl localhost:8000/accounts/1/payments/
+# 8. paiements simultanés
+start /b curl -s -X POST localhost:8000/accounts/1/payments/ -H "Content-Type: application/json" -H "Idempotency-Key: cbc-999" -d "{\"amount\":50000}" 
+start /b curl -s -X POST localhost:8000/accounts/1/payments/ -H "Content-Type: application/json" -H "Idempotency-Key: cbc-111" -d "{\"amount\":40000}" 
+# 9. Résultat attendu: un paiement en success et l'autre en failed(INSUFFICIENT_FUNDS) et en vérifiant la balance vous verrez un solde de 20000  si le 50000 est passé en prémier ou de 30000 si c'est 40000, mais jamais négatif. En dehors du test unitaire on peut tester les requetes simultannées avec un script dedié pour plus de fiabilité vu que curl prend quelques ms avant éxecution. 
+
 
 ## Codes de réponse
 201 paiement créé | 200 rejeu idempotent | 422 solde insuffisant | 400 requête invalide | 404 introuvable | 500 erreur (rollback)
